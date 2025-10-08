@@ -1,24 +1,31 @@
 {
-  "name": "profile-lookup-cvm",
+  "name": "vertex-cli",
   "module": "index.ts",
   "type": "module",
   "private": true,
   "bin": {
-    "nostr-lookup": "./index.ts"
+    "vertex-cli": "./index.ts",
+    "vertex-mcp": "./common/mcp.ts"
   },
-  "devDependencies": {
-    "@types/bun": "latest",
-    "prettier": "^3.6.2"
-  },
-  "peerDependencies": {
-    "typescript": "^5"
+  "scripts": {
+    "mcp-server": "bun common/mcp.ts",
+    "dev": "echo 'Enter your nsec: ' && read -s nsec && VERTEX_KEY=$nsec bunx @modelcontextprotocol/inspector bun run common/mcp.ts"
   },
   "dependencies": {
     "@contextvm/sdk": "^0.1.29",
+    "@modelcontextprotocol/sdk": "^1.19.1",
     "applesauce-core": "^4.0.0",
     "applesauce-relay": "^4.0.0",
     "applesauce-signers": "^4.0.0",
     "nostr-tools": "^2.0.0",
     "rxjs": "^7.8.2"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/inspector": "^0.17.0",
+    "@types/bun": "latest",
+    "prettier": "^3.6.2"
+  },
+  "peerDependencies": {
+    "typescript": "^5"
   }
 }

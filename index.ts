@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 
-import { Vertex, type SortMethod } from "./vertex.js";
+import { Vertex, type SortMethod } from "./common/vertex.js";
 import { SimpleAccount } from "applesauce-accounts/accounts";
 import * as readline from "readline";
 
@@ -82,13 +82,14 @@ async function interactiveMode(vertex: Vertex) {
   console.log("Available commands:");
   console.log("1. lookup <query> - Look up Nostr profiles");
   console.log("2. credits - Check credit balance");
-  console.log("3. sort global - Set sort method to global pagerank");
+  console.log("3. mcp - Start MCP server for external clients");
+  console.log("4. sort global - Set sort method to global pagerank");
   console.log(
-    "4. sort personalized - Set sort method to personalized pagerank",
+    "5. sort personalized - Set sort method to personalized pagerank",
   );
-  console.log("5. sort followers - Set sort method to follower count");
-  console.log("6. help - Show this help");
-  console.log("7. exit - Exit interactive mode");
+  console.log("6. sort followers - Set sort method to follower count");
+  console.log("7. help - Show this help");
+  console.log("8. exit - Exit interactive mode");
   console.log(
     `Current sort method: ${currentSortMethod === "globalPagerank" ? "global" : currentSortMethod === "personalizedPagerank" ? "personalized" : "followers"}`,
   );
@@ -145,6 +146,15 @@ async function interactiveMode(vertex: Vertex) {
         }
         break;
 
+      case "mcp":
+        console.log("Starting MCP server...");
+        console.log("Note: MCP server should be run as a separate process.");
+        console.log("Use: bun index.ts mcp --nsec nsec1...");
+        console.log(
+          "Or set VERTEX_KEY environment variable: VERTEX_KEY=nsec1... bun index.ts mcp",
+        );
+        break;
+
       case "sort":
         if (parts.length < 2) {
           console.log("Usage: sort <global|personalized|followers>");
@@ -170,13 +180,14 @@ async function interactiveMode(vertex: Vertex) {
         console.log("\nAvailable commands:");
         console.log("1. lookup <query> - Look up Nostr profiles");
         console.log("2. credits - Check credit balance");
-        console.log("3. sort global - Set sort method to global pagerank");
+        console.log("3. mcp - Start MCP server for external clients");
+        console.log("4. sort global - Set sort method to global pagerank");
         console.log(
-          "4. sort personalized - Set sort method to personalized pagerank",
+          "5. sort personalized - Set sort method to personalized pagerank",
         );
-        console.log("5. sort followers - Set sort method to follower count");
-        console.log("6. help - Show this help");
-        console.log("7. exit - Exit interactive mode");
+        console.log("6. sort followers - Set sort method to follower count");
+        console.log("7. help - Show this help");
+        console.log("8. exit - Exit interactive mode");
         console.log(
           `Current sort method: ${currentSortMethod === "globalPagerank" ? "global" : currentSortMethod === "personalizedPagerank" ? "personalized" : "followers"}`,
         );
@@ -209,6 +220,7 @@ Usage:
 Commands:
   lookup <query>     Look up Nostr profiles by search query
   credits            Check your credit balance
+  mcp                Start MCP server for external clients (requires --nsec or VERTEX_KEY env var)
 
 Options:
   --nsec <key>       Your Nostr private key (nsec format) - will prompt if not provided
@@ -225,6 +237,8 @@ Examples:
   bun index.ts lookup "alice"                    # Single command, will prompt for nsec
   bun index.ts credits --nsec nsec1...             # Check credits with nsec
   bun index.ts credits                           # Check credits, will prompt for nsec
+  bun index.ts mcp --nsec nsec1...                # Start MCP server with nsec
+  VERTEX_KEY=nsec1... bun index.ts mcp            # Start MCP server with env var
 `);
 }
 
@@ -319,6 +333,38 @@ async function main() {
           console.log("Checking credit balance...");
           const balance = await vertex.getCreditBalance();
           console.log(`Current credit balance: ${balance}`);
+          break;
+
+        case "mcp":
+          console.log("Starting MCP server...");
+          // Import and run the MCP server
+          const { spawn } = await import("child_process");
+          const serverProcess = spawn("bun", ["common/mcp.ts"], {
+            stdio: "inherit",
+            cwd: process.cwd(),
+          });
+
+          serverProcess.on("error", (error) => {
+            console.error("Failed to start MCP server:", error);
+            process.exit(1);
+          });
+
+          serverProcess.on("exit", (code) => {
+            console.log(`MCP server exited with code ${code}`);
+            process.exit(code || 0);
+          });
+
+          // Handle graceful shutdown
+          process.on("SIGINT", () => {
+            console.log("\nShutting down MCP server...");
+            serverProcess.kill("SIGINT");
+          });
+
+          process.on("SIGTERM", () => {
+            console.log("\nShutting down MCP server...");
+            serverProcess.kill("SIGTERM");
+          });
+
           break;
 
         default:

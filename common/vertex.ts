@@ -10,7 +10,7 @@ import {
   Subscription,
   take,
 } from "rxjs";
-import { VERTEX_RELAY, VERTEX_SEARCH_KIND } from "./common/const.js";
+import { VERTEX_RELAY, VERTEX_SEARCH_KIND } from "./const.js";
 
 export type SortMethod =
   | "globalPagerank"
@@ -43,13 +43,14 @@ export class Vertex {
   async lookupProfiles(
     query: string,
     sortMethod: SortMethod = "globalPagerank",
+    limit: number = 10,
   ): Promise<ProfilePointer[]> {
     // Create request
     const request = await this.signer.signEvent({
       kind: VERTEX_SEARCH_KIND,
       tags: [
         ["param", "search", query],
-        ["param", "limit", "10"],
+        ["param", "limit", limit.toString()],
         ["param", "source", await this.signer.getPublicKey()],
         ["param", "sort", sortMethod],
       ],
